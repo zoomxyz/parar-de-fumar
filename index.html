@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>TE AMO JACQUELINE</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background-color: #f9f9f9;
+      padding: 2rem;
+      max-width: 700px;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 1rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 0.5rem;
+      text-align: center;
+    }
+
+    button {
+      padding: 0.5rem 1rem;
+      background-color: #00875f;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      margin-top: 1rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Rumo ao Zero 🚭</h1>
+
+  <div class="card">
+    <p>Quantos cigarros você fumou?</p>
+    <input type="number" id="fumadosHoje" min="0" />
+  
+    <p>Qual a data? (se não escolher, será hoje)</p>
+    <input type="date" id="dataRegistro" />
+  
+    <button onclick="registrarHoje()">Registrar</button>
+  </div>
+
+  <div class="card">
+    <h2>Histórico</h2>
+    <table id="historicoTabela">
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Fumados</th>
+          <th>Meta para o próximo dia</th>
+        </tr>
+      </thead>
+      <tbody id="historicoCorpo"></tbody>
+    </table>
+    <button onclick="resetarTudo()">Resetar Tudo</button>
+  </div>
+
+  <script>
+    function getDados() {
+      return JSON.parse(localStorage.getItem("histFumo")) || [];
+    }
+  
+    function salvarDados(data) {
+      localStorage.setItem("histFumo", JSON.stringify(data));
+    }
+
+  
+    function registrarHoje() {
+      const inputQtd = document.getElementById("fumadosHoje");
+      const inputData = document.getElementById("dataRegistro");
+  
+      const qtd = parseInt(inputQtd.value);
+      if (isNaN(qtd) || qtd < 0) {
+        alert("Informe uma quantidade válida.");
+        return;
+      }
+  
+      let dataSelecionada = "";
+  
+      if (inputData.value) {
+        dataSelecionada = formatarData(inputData.value);
+        } else {
+        const hojeDate = new Date();
+        const yyyy = hojeDate.getFullYear();
+        const mm = String(hojeDate.getMonth() + 1).padStart(2, "0");
+        const dd = String(hojeDate.getDate()).padStart(2, "0");
+        dataSelecionada = formatarData(`${yyyy}-${mm}-${dd}`);
+        }
+  
+      let dados = getDados();
+  
+      // Verifica duplicidade
+      if (dados.some(d => d.data === dataSelecionada)) {
+        alert("Você já registrou essa data.");
+        return;
+      }
+  
+      let novaMeta = Math.max(qtd - 1, 0);
+  
+      dados.push({
+        data: dataSelecionada,
+        fumados: qtd,
+        metaProximo: novaMeta
+      });
+  
+      // Ordenar por data mais recente no topo
+      dados.sort((a, b) => {
+        const [diaA, mesA, anoA] = a.data.split("/");
+        const [diaB, mesB, anoB] = b.data.split("/");
+        const dA = new Date(`${anoA}-${mesA}-${diaA}`);
+        const dB = new Date(`${anoB}-${mesB}-${diaB}`);
+        return dB - dA;
+      });
+  
+      salvarDados(dados);
+  
+      // Limpa inputs
+      inputQtd.value = "";
+      inputData.value = "";
+  
+      renderizarTabela();
+    }
+  
+    function renderizarTabela() {
+      const corpo = document.getElementById("historicoCorpo");
+      const dados = getDados();
+      corpo.innerHTML = "";
+  
+      dados.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.data}</td>
+          <td>${item.fumados}</td>
+          <td>${item.metaProximo}</td>
+        `;
+        corpo.appendChild(tr);
+      });
+    }
+  
+    function resetarTudo() {
+      if (confirm("Deseja apagar todo o histórico?")) {
+        localStorage.removeItem("histFumo");
+        renderizarTabela();
+      }
+    }
+    function formatarData(dataISO) {
+        const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+        const meses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+        const dateObj = new Date(dataISO + "T00:00:00"); // Força fuso horário correto
+
+        const diaSemana = diasSemana[dateObj.getDay()];
+        const dia = String(dateObj.getDate()).padStart(2, "0");
+        const mes = meses[dateObj.getMonth()];
+        const ano = dateObj.getFullYear();
+
+        return `${diaSemana}, ${dia} ${mes} ${ano}`;
+        }
+  
+    renderizarTabela();
+  </script>
+</body>
+</html>
